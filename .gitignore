@@ -1,0 +1,34 @@
+# Build systems and generated JUCE projects
+/build/
+/build-*/
+/Builds/
+/out/
+/deploy/
+/JuceLibraryCode/
+/cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+
+# Local developer and IDE configuration
+CMakeUserPresets.json
+/.vs/
+/.vscode/
+/.idea/
+*.suo
+*.user
+*.VC.db
+*.VC.opendb
+
+# Products and intermediates
+*.vst3/
+*.component/
+*.aaxplugin/
+*.app/
+*.dSYM/
+*.log
+
+# OS metadata
+.DS_Store
+Thumbs.db
