@@ -396,12 +396,14 @@ int main (int argc, char** argv)
 
     if (audioClasses.size() != 1)
         std::cerr << "Expected exactly one VST3 audio class\n";
-    else if (std::string (audioClasses.front().name) != "CensorBeep")
-        std::cerr << "Unexpected VST3 audio class name\n";
+    else if (std::string (audioClasses.front().name) != "CensorBeep"
+             || std::string (audioClasses.front().vendor) != "RusAD")
+        std::cerr << "Unexpected VST3 audio class metadata\n";
 
     ok = ok
       && audioClasses.size() == 1
       && std::string (audioClasses.front().name) == "CensorBeep"
+      && std::string (audioClasses.front().vendor) == "RusAD"
       && checkComponent (*factory2, audioClasses.front());
 
     if (factory2 != nullptr)

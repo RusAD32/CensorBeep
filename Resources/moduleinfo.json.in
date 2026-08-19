@@ -1,0 +1,40 @@
+{
+  "Name": "CensorBeep",
+  "Version": "@PROJECT_VERSION@",
+  "Factory Info": {
+    "Vendor": "RusAD",
+    "URL": "https://github.com/RusAD32",
+    "E-Mail": "",
+    "Flags": {
+      "Unicode": true,
+      "Classes Discardable": false,
+      "Component Non Discardable": false
+    }
+  },
+  "Classes": [
+    {
+      "CID": "ABCDEF019182FAEB52734144436E4270",
+      "Category": "Audio Module Class",
+      "Name": "CensorBeep",
+      "Vendor": "RusAD",
+      "Version": "@PROJECT_VERSION@",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": ["Fx"],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": []
+    },
+    {
+      "CID": "ABCDEF011234ABCD52734144436E4270",
+      "Category": "Component Controller Class",
+      "Name": "CensorBeep",
+      "Vendor": "RusAD",
+      "Version": "@PROJECT_VERSION@",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": ["Fx"],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": []
+    }
+  ]
+}

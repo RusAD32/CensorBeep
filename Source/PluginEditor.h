@@ -19,6 +19,7 @@ private:
 
     CensorBeepAudioProcessor& audioProcessor;
     juce::TooltipWindow tooltipWindow { this, 700 };
+    juce::Image RusADLogo;
     juce::TextButton censorButton { "CENSOR" };
     juce::Slider levelSlider;
     juce::Label levelLabel;

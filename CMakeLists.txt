@@ -38,10 +38,10 @@ endif()
 
 juce_add_plugin(CensorBeep
     VERSION 0.1.0
-    COMPANY_NAME "OnWave"
-    COMPANY_WEBSITE "https://onwavedub.org"
-    BUNDLE_ID "org.onwavedub.CensorBeep"
-    PLUGIN_MANUFACTURER_CODE OnWv
+    COMPANY_NAME "RusAD"
+    COMPANY_WEBSITE "https://github.com/RusAD32"
+    BUNDLE_ID "org.rusad.CensorBeep"
+    PLUGIN_MANUFACTURER_CODE RsAD
     PLUGIN_CODE CnBp
     FORMATS VST3 Standalone
     PRODUCT_NAME "CensorBeep"
@@ -57,6 +57,16 @@ juce_add_plugin(CensorBeep
     VST3_CATEGORIES Fx)
 
 juce_generate_juce_header(CensorBeep)
+
+juce_add_binary_data(CensorBeepResources
+    NAMESPACE BinaryData
+    SOURCES
+        Resources/RusADLogo.png)
+
+configure_file(
+    Resources/moduleinfo.json.in
+    "${CMAKE_CURRENT_BINARY_DIR}/CensorBeep-moduleinfo.json"
+    @ONLY)
 
 target_sources(CensorBeep PRIVATE
     Source/ParameterIds.h
@@ -76,10 +86,19 @@ target_compile_definitions(CensorBeep PUBLIC
 
 target_link_libraries(CensorBeep
     PRIVATE
+        CensorBeepResources
         juce::juce_audio_utils
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)
+
+add_custom_command(TARGET CensorBeep_VST3 POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "$<TARGET_FILE_DIR:CensorBeep_VST3>/../Resources"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_BINARY_DIR}/CensorBeep-moduleinfo.json"
+        "$<TARGET_FILE_DIR:CensorBeep_VST3>/../Resources/moduleinfo.json"
+    VERBATIM)
 
 if (APPLE)
     add_custom_command(TARGET CensorBeep_VST3 POST_BUILD
@@ -141,6 +160,7 @@ if (CENSOR_BEEP_BUILD_TESTS)
         JUCE_VST3_CAN_REPLACE_VST2=0)
     target_link_libraries(CensorBeepTests PRIVATE
         CensorBeep
+        CensorBeepResources
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)
 

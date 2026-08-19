@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 
+#include "BinaryData.h"
 #include "ParameterIds.h"
 
 namespace
@@ -18,6 +19,9 @@ CensorBeepAudioProcessorEditor::CensorBeepAudioProcessorEditor (
     : AudioProcessorEditor (&owner),
       audioProcessor (owner)
 {
+    RusADLogo = juce::ImageCache::getFromMemory (BinaryData::RusADLogo_png,
+                                                 BinaryData::RusADLogo_pngSize);
+
     censorButton.setClickingTogglesState (true);
     censorButton.setColour (juce::TextButton::buttonColourId, panelColour);
     censorButton.setColour (juce::TextButton::buttonOnColourId, activeColour);
@@ -64,15 +68,21 @@ void CensorBeepAudioProcessorEditor::paint (juce::Graphics& graphics)
         backgroundBottom, 0.0f, static_cast<float> (getHeight()), false));
     graphics.fillAll();
 
+    if (RusADLogo.isValid())
+        graphics.drawImage (RusADLogo,
+                            juce::Rectangle<float> (22.0f, 14.0f, 40.0f, 40.0f),
+                            juce::RectanglePlacement::centred,
+                            false);
+
     graphics.setColour (textColour);
     graphics.setFont (juce::Font (juce::FontOptions { 25.0f }).boldened());
-    graphics.drawText ("CensorBeep", 22, 15, getWidth() - 44, 35,
+    graphics.drawText ("CensorBeep", 70, 15, getWidth() - 92, 35,
                        juce::Justification::centredLeft);
 
     graphics.setColour (mutedTextColour);
     graphics.setFont (juce::Font (juce::FontOptions { 12.0f }));
     graphics.drawText ("1000 Hz  /  2 ms click-free crossfade",
-                       23, 49, getWidth() - 46, 20,
+                       70, 49, getWidth() - 92, 20,
                        juce::Justification::centredLeft);
 
     graphics.setColour (juce::Colours::white.withAlpha (0.07f));
