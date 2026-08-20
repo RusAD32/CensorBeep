@@ -61,7 +61,7 @@ juce_generate_juce_header(CensorBeep)
 juce_add_binary_data(CensorBeepResources
     NAMESPACE BinaryData
     SOURCES
-        Resources/RusADLogo.png)
+        Resources/RusADLogo.svg)
 
 configure_file(
     Resources/moduleinfo.json.in

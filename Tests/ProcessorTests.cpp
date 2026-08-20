@@ -439,6 +439,17 @@ int main()
         expect (editor != nullptr && editor->getWidth() == 360
                     && editor->getHeight() == 270,
                 "minimal editor constructs at its intended size");
+
+        if (editor != nullptr)
+        {
+            const auto snapshot = editor->createComponentSnapshot (
+                editor->getLocalBounds(), true);
+            const auto logoPixel = snapshot.getPixelAt (24, 35);
+            expect (logoPixel.getRed() > 220
+                        && logoPixel.getGreen() > 220
+                        && logoPixel.getBlue() > 220,
+                    "embedded SVG RusAD logo paints in the editor header");
+        }
     }
 
     if (failures == 0)

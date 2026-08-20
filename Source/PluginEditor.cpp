@@ -5,13 +5,64 @@
 
 namespace
 {
-const auto backgroundTop = juce::Colour::fromRGB (18, 20, 25);
-const auto backgroundBottom = juce::Colour::fromRGB (8, 9, 12);
-const auto panelColour = juce::Colour::fromRGB (28, 31, 38);
-const auto accentColour = juce::Colour::fromRGB (255, 190, 42);
-const auto activeColour = juce::Colour::fromRGB (224, 55, 62);
-const auto textColour = juce::Colour::fromRGB (244, 245, 247);
-const auto mutedTextColour = juce::Colour::fromRGB (153, 158, 169);
+const auto backgroundTop = juce::Colour::fromRGB (36, 16, 58);
+const auto backgroundBottom = juce::Colour::fromRGB (27, 15, 45);
+const auto panelColour = juce::Colour::fromRGB (47, 23, 71);
+const auto accentColour = juce::Colour::fromRGB (168, 90, 255);
+const auto activeColour = juce::Colour::fromRGB (138, 43, 226);
+const auto textColour = juce::Colours::white;
+const auto mutedTextColour = juce::Colour::fromRGB (184, 166, 204);
+
+void drawCensorPluginMark (juce::Graphics& graphics,
+                           juce::Rectangle<float> bounds)
+{
+    const auto face = juce::Rectangle<float> (bounds.getX() + 5.0f,
+                                               bounds.getY() + 1.0f,
+                                               28.0f,
+                                               28.0f);
+    const auto markColour = accentColour.withAlpha (0.58f);
+
+    graphics.setColour (markColour);
+    graphics.drawEllipse (face, 2.0f);
+
+    juce::Path brows;
+    brows.startNewSubPath (face.getX() + 6.0f, face.getY() + 8.0f);
+    brows.lineTo (face.getX() + 11.0f, face.getY() + 10.5f);
+    brows.startNewSubPath (face.getRight() - 11.0f, face.getY() + 10.5f);
+    brows.lineTo (face.getRight() - 6.0f, face.getY() + 8.0f);
+    graphics.strokePath (brows, juce::PathStrokeType (
+        2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+    const auto x = [&bounds] (float value) { return bounds.getX() + value; };
+    const auto y = [&bounds] (float value) { return bounds.getY() + value; };
+
+    juce::Path symbols;
+
+    symbols.startNewSubPath (x (4.0f), y (17.0f));
+    symbols.lineTo (x (3.0f), y (27.5f));
+    symbols.startNewSubPath (x (9.5f), y (17.0f));
+    symbols.lineTo (x (8.5f), y (27.5f));
+    symbols.startNewSubPath (x (1.5f), y (20.5f));
+    symbols.lineTo (x (11.0f), y (20.5f));
+    symbols.startNewSubPath (x (1.0f), y (24.5f));
+    symbols.lineTo (x (10.5f), y (24.5f));
+
+    symbols.startNewSubPath (x (15.0f), y (19.5f));
+    symbols.cubicTo (x (15.8f), y (16.2f),
+                     x (24.5f), y (16.2f),
+                     x (24.5f), y (20.5f));
+    symbols.cubicTo (x (24.5f), y (23.2f),
+                     x (19.5f), y (22.8f),
+                     x (19.5f), y (25.3f));
+
+    symbols.startNewSubPath (x (31.5f), y (17.0f));
+    symbols.lineTo (x (31.5f), y (25.0f));
+
+    graphics.strokePath (symbols, juce::PathStrokeType (
+        2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    graphics.fillEllipse (x (18.3f), y (27.0f), 2.4f, 2.4f);
+    graphics.fillEllipse (x (30.3f), y (27.0f), 2.4f, 2.4f);
+}
 }
 
 CensorBeepAudioProcessorEditor::CensorBeepAudioProcessorEditor (
@@ -19,10 +70,11 @@ CensorBeepAudioProcessorEditor::CensorBeepAudioProcessorEditor (
     : AudioProcessorEditor (&owner),
       audioProcessor (owner)
 {
-    RusADLogo = juce::ImageCache::getFromMemory (BinaryData::RusADLogo_png,
-                                                 BinaryData::RusADLogo_pngSize);
+    RusADLogo = juce::Drawable::createFromImageData (BinaryData::RusADLogo_svg,
+                                                     BinaryData::RusADLogo_svgSize);
+    jassert (RusADLogo != nullptr);
 
-    censorButton.setClickingTogglesState (true);
+    censorButton.setClickingTogglesState (false);
     censorButton.setColour (juce::TextButton::buttonColourId, panelColour);
     censorButton.setColour (juce::TextButton::buttonOnColourId, activeColour);
     censorButton.setColour (juce::TextButton::textColourOffId, textColour);
@@ -52,13 +104,64 @@ CensorBeepAudioProcessorEditor::CensorBeepAudioProcessorEditor (
     addAndMakeVisible (levelLabel);
 
     auto& state = audioProcessor.getParameters();
-    censorAttachment = std::make_unique<ButtonAttachment> (
-        state, censorbeep::ParameterIds::censor, censorButton);
+
+    if (auto* censorParameter = state.getParameter (censorbeep::ParameterIds::censor))
+    {
+        censorAttachment = std::make_unique<juce::ParameterAttachment> (
+            *censorParameter,
+            [this] (float value)
+            {
+                censorButton.setToggleState (value >= 0.5f,
+                                             juce::dontSendNotification);
+            },
+            nullptr);
+
+        censorButton.onStateChange = [this] { handleCensorButtonState(); };
+        censorAttachment->sendInitialUpdate();
+    }
+    else
+    {
+        jassertfalse;
+    }
+
     levelAttachment = std::make_unique<SliderAttachment> (
         state, censorbeep::ParameterIds::level, levelSlider);
 
     setResizable (false, false);
     setSize (360, 270);
+}
+
+CensorBeepAudioProcessorEditor::~CensorBeepAudioProcessorEditor()
+{
+    censorButton.onStateChange = nullptr;
+
+    if (censorButtonPressed && censorAttachment != nullptr)
+    {
+        censorAttachment->setValueAsPartOfGesture (0.0f);
+        censorAttachment->endGesture();
+    }
+}
+
+void CensorBeepAudioProcessorEditor::handleCensorButtonState()
+{
+    const auto isPressed = censorButton.isDown();
+
+    if (isPressed == censorButtonPressed || censorAttachment == nullptr)
+        return;
+
+    censorButtonPressed = isPressed;
+    censorButton.setToggleState (isPressed, juce::dontSendNotification);
+
+    if (isPressed)
+    {
+        censorAttachment->beginGesture();
+        censorAttachment->setValueAsPartOfGesture (1.0f);
+    }
+    else
+    {
+        censorAttachment->setValueAsPartOfGesture (0.0f);
+        censorAttachment->endGesture();
+    }
 }
 
 void CensorBeepAudioProcessorEditor::paint (juce::Graphics& graphics)
@@ -68,22 +171,24 @@ void CensorBeepAudioProcessorEditor::paint (juce::Graphics& graphics)
         backgroundBottom, 0.0f, static_cast<float> (getHeight()), false));
     graphics.fillAll();
 
-    if (RusADLogo.isValid())
-        graphics.drawImage (RusADLogo,
-                            juce::Rectangle<float> (22.0f, 14.0f, 40.0f, 40.0f),
-                            juce::RectanglePlacement::centred,
-                            false);
+    if (RusADLogo != nullptr)
+        RusADLogo->drawWithin (
+            graphics,
+            juce::Rectangle<float> (22.0f, 14.0f, 40.0f, 40.0f),
+            juce::RectanglePlacement::centred,
+            1.0f);
 
     graphics.setColour (textColour);
-    graphics.setFont (juce::Font (juce::FontOptions { 25.0f }).boldened());
+    const auto titleFont = juce::Font (juce::FontOptions { 25.0f }).boldened();
+    graphics.setFont (titleFont);
     graphics.drawText ("CensorBeep", 70, 15, getWidth() - 92, 35,
                        juce::Justification::centredLeft);
 
-    graphics.setColour (mutedTextColour);
-    graphics.setFont (juce::Font (juce::FontOptions { 12.0f }));
-    graphics.drawText ("1000 Hz  /  2 ms click-free crossfade",
-                       70, 49, getWidth() - 92, 20,
-                       juce::Justification::centredLeft);
+    const auto titleWidth = juce::GlyphArrangement::getStringWidth (titleFont,
+                                                                    "CensorBeep");
+    const auto pluginMarkX = 70.0f + titleWidth + 9.0f;
+    drawCensorPluginMark (graphics,
+                          juce::Rectangle<float> (pluginMarkX, 17.0f, 38.0f, 30.0f));
 
     graphics.setColour (juce::Colours::white.withAlpha (0.07f));
     graphics.drawHorizontalLine (76, 22.0f, static_cast<float> (getWidth() - 22));
@@ -91,7 +196,7 @@ void CensorBeepAudioProcessorEditor::paint (juce::Graphics& graphics)
 
 void CensorBeepAudioProcessorEditor::resized()
 {
-    censorButton.setBounds (22, 94, 178, 140);
-    levelLabel.setBounds (218, 88, 120, 22);
-    levelSlider.setBounds (214, 107, 128, 132);
+    levelLabel.setBounds (33, 88, 120, 22);
+    levelSlider.setBounds (29, 107, 128, 132);
+    censorButton.setBounds (180, 94, 158, 140);
 }
