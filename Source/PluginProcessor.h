@@ -59,6 +59,7 @@ private:
     std::atomic<float>* levelValue = nullptr;
 
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> levelGain;
+    float lastLevelDb = -12.0f;
     double phase = 0.0;
     double phaseIncrement = 0.0;
     double mixPosition = 0.0;

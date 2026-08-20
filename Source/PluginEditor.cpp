@@ -23,29 +23,43 @@ void drawCensorPluginMark (juce::Graphics& graphics,
     const auto markColour = accentColour.withAlpha (0.58f);
 
     graphics.setColour (markColour);
-    graphics.drawEllipse (face, 2.0f);
+    juce::Path faceOutline;
+    faceOutline.addArc (face.getX(), face.getY(),
+                        face.getWidth(), face.getHeight(),
+                        1.5f * juce::MathConstants<float>::pi,
+                        2.5f * juce::MathConstants<float>::pi,
+                        true);
+    graphics.strokePath (faceOutline, juce::PathStrokeType (
+        2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
     juce::Path brows;
-    brows.startNewSubPath (face.getX() + 6.0f, face.getY() + 8.0f);
-    brows.lineTo (face.getX() + 11.0f, face.getY() + 10.5f);
-    brows.startNewSubPath (face.getRight() - 11.0f, face.getY() + 10.5f);
-    brows.lineTo (face.getRight() - 6.0f, face.getY() + 8.0f);
+    brows.startNewSubPath (face.getX() + 6.0f, face.getY() + 6.5f);
+    brows.lineTo (face.getX() + 11.0f, face.getY() + 9.0f);
+    brows.startNewSubPath (face.getRight() - 11.0f, face.getY() + 9.0f);
+    brows.lineTo (face.getRight() - 6.0f, face.getY() + 6.5f);
     graphics.strokePath (brows, juce::PathStrokeType (
         2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-    const auto x = [&bounds] (float value) { return bounds.getX() + value; };
+    graphics.fillEllipse (face.getX() + 7.8f, face.getY() + 10.0f, 2.6f, 2.6f);
+    graphics.fillEllipse (face.getRight() - 10.4f, face.getY() + 10.0f, 2.6f, 2.6f);
+
+    constexpr auto symbolOffsetX = 1.5f;
+    const auto x = [&bounds] (float value)
+    {
+        return bounds.getX() + symbolOffsetX + value;
+    };
     const auto y = [&bounds] (float value) { return bounds.getY() + value; };
 
     juce::Path symbols;
 
-    symbols.startNewSubPath (x (4.0f), y (17.0f));
-    symbols.lineTo (x (3.0f), y (27.5f));
-    symbols.startNewSubPath (x (9.5f), y (17.0f));
-    symbols.lineTo (x (8.5f), y (27.5f));
-    symbols.startNewSubPath (x (1.5f), y (20.5f));
-    symbols.lineTo (x (11.0f), y (20.5f));
-    symbols.startNewSubPath (x (1.0f), y (24.5f));
-    symbols.lineTo (x (10.5f), y (24.5f));
+    symbols.startNewSubPath (x (4.0f), y (16.5f));
+    symbols.lineTo (x (2.8f), y (29.0f));
+    symbols.startNewSubPath (x (10.0f), y (16.5f));
+    symbols.lineTo (x (8.8f), y (29.0f));
+    symbols.startNewSubPath (x (1.0f), y (20.0f));
+    symbols.lineTo (x (12.0f), y (20.0f));
+    symbols.startNewSubPath (x (0.5f), y (25.3f));
+    symbols.lineTo (x (11.5f), y (25.3f));
 
     symbols.startNewSubPath (x (15.0f), y (19.5f));
     symbols.cubicTo (x (15.8f), y (16.2f),
@@ -55,13 +69,30 @@ void drawCensorPluginMark (juce::Graphics& graphics,
                      x (19.5f), y (22.8f),
                      x (19.5f), y (25.3f));
 
-    symbols.startNewSubPath (x (31.5f), y (17.0f));
-    symbols.lineTo (x (31.5f), y (25.0f));
-
     graphics.strokePath (symbols, juce::PathStrokeType (
-        2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    graphics.fillEllipse (x (18.3f), y (27.0f), 2.4f, 2.4f);
-    graphics.fillEllipse (x (30.3f), y (27.0f), 2.4f, 2.4f);
+        3.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    graphics.fillEllipse (x (17.7f), y (26.4f), 3.6f, 3.6f);
+
+    constexpr auto dollarOffsetX = -7.0f;
+    const auto dollarX = [&x] (float value) { return x (value + dollarOffsetX); };
+
+    juce::Path dollar;
+    dollar.startNewSubPath (dollarX (42.0f), y (18.0f));
+    dollar.cubicTo (dollarX (40.7f), y (16.4f),
+                    dollarX (35.5f), y (16.5f),
+                    dollarX (35.5f), y (20.0f));
+    dollar.cubicTo (dollarX (35.5f), y (22.8f),
+                    dollarX (42.0f), y (21.9f),
+                    dollarX (42.0f), y (25.5f));
+    dollar.cubicTo (dollarX (42.0f), y (28.9f),
+                    dollarX (36.8f), y (29.3f),
+                    dollarX (35.2f), y (27.0f));
+    dollar.startNewSubPath (dollarX (38.8f), y (14.8f));
+    dollar.lineTo (dollarX (38.8f), y (17.0f));
+    dollar.startNewSubPath (dollarX (38.8f), y (28.5f));
+    dollar.lineTo (dollarX (38.8f), y (30.2f));
+    graphics.strokePath (dollar, juce::PathStrokeType (
+        3.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
 }
 

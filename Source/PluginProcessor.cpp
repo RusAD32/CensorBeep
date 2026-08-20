@@ -97,6 +97,7 @@ void CensorBeepAudioProcessor::resetDspState (double sampleRate) noexcept
     const auto initialGain = juce::Decibels::decibelsToGain (levelDb);
     levelGain.reset (safeSampleRate, levelSmoothingSeconds);
     levelGain.setCurrentAndTargetValue (initialGain);
+    lastLevelDb = levelDb;
 }
 
 #ifndef JucePlugin_PreferredChannelConfigurations
@@ -190,7 +191,13 @@ void CensorBeepAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         return;
 
     const auto targetLevelDb = levelValue != nullptr ? levelValue->load() : -12.0f;
-    levelGain.setTargetValue (juce::Decibels::decibelsToGain (targetLevelDb));
+
+    if (! juce::exactlyEqual (targetLevelDb, lastLevelDb))
+    {
+        levelGain.setTargetValue (juce::Decibels::decibelsToGain (targetLevelDb));
+        lastLevelDb = targetLevelDb;
+    }
+
     updateRequestedState();
 
     // The steady OFF path must be exactly transparent, not just numerically
@@ -205,6 +212,24 @@ void CensorBeepAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
 
     for (auto channel = 0; channel < channelsToProcess; ++channel)
         channelData[static_cast<std::size_t> (channel)] = buffer.getWritePointer (channel);
+
+    if (targetIsBeep && mixPosition >= 1.0)
+    {
+        jassert (oscillatorRunning);
+
+        for (auto sample = 0; sample < numberOfSamples; ++sample)
+        {
+            const auto beepSample = static_cast<float> (std::sin (phase))
+                                  * levelGain.getNextValue();
+
+            for (auto channel = 0; channel < channelsToProcess; ++channel)
+                channelData[static_cast<std::size_t> (channel)][sample] = beepSample;
+
+            advanceOscillator();
+        }
+
+        return;
+    }
 
     for (auto sample = 0; sample < numberOfSamples; ++sample)
     {
