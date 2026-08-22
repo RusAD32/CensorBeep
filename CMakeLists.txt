@@ -115,6 +115,8 @@ endif()
 option(CENSOR_BEEP_BUILD_TESTS "Build the CensorBeep tests" ON)
 set(CENSOR_BEEP_PLUGINVAL_EXECUTABLE "" CACHE FILEPATH
     "Optional pluginval executable used by the CensorBeepPluginval target")
+option(CENSOR_BEEP_PLUGINVAL_SKIP_GUI_TESTS
+    "Skip pluginval tests that require an interactive desktop" OFF)
 
 if (CENSOR_BEEP_PLUGINVAL_EXECUTABLE)
     if (NOT EXISTS "${CENSOR_BEEP_PLUGINVAL_EXECUTABLE}")
@@ -132,12 +134,19 @@ if (CENSOR_BEEP_PLUGINVAL_EXECUTABLE)
             "JUCE_PLUGIN_ARTEFACT_FILE is not set for CensorBeep_VST3")
     endif()
 
+    set(censor_beep_pluginval_arguments
+        --strictness-level 5
+        --validate-in-process)
+
+    if (CENSOR_BEEP_PLUGINVAL_SKIP_GUI_TESTS)
+        list(APPEND censor_beep_pluginval_arguments --skip-gui-tests)
+    endif()
+
     add_custom_target(CensorBeepPluginval
         COMMAND ${CMAKE_COMMAND} -E make_directory
             "${censor_beep_pluginval_output}"
         COMMAND "${CENSOR_BEEP_PLUGINVAL_EXECUTABLE}"
-            --strictness-level 5
-            --validate-in-process
+            ${censor_beep_pluginval_arguments}
             --output-dir "${censor_beep_pluginval_output}"
             "${censor_beep_pluginval_target}"
         DEPENDS CensorBeep_VST3
