@@ -264,6 +264,57 @@ bool checkController (Steinberg::IPluginFactory& factory,
     return ok && foundCensor && foundLevel;
 }
 
+bool checkMonoBusNegotiation (Steinberg::Vst::IComponent& component,
+                              Steinberg::Vst::IAudioProcessor& processor)
+{
+    using namespace Steinberg::Vst;
+
+    SpeakerArrangement monoInput = SpeakerArr::kMono;
+    SpeakerArrangement monoOutput = SpeakerArr::kMono;
+    const auto acceptedMono = processor.setBusArrangements (
+        &monoInput, 1, &monoOutput, 1) == Steinberg::kResultOk;
+
+    SpeakerArrangement actualInput = SpeakerArr::kEmpty;
+    SpeakerArrangement actualOutput = SpeakerArr::kEmpty;
+    BusInfo inputInfo {};
+    BusInfo outputInfo {};
+    const auto exposedMono = processor.getBusArrangement (kInput, 0,
+                                                          actualInput)
+                                  == Steinberg::kResultOk
+                          && processor.getBusArrangement (kOutput, 0,
+                                                          actualOutput)
+                                  == Steinberg::kResultOk
+                          && actualInput == SpeakerArr::kMono
+                          && actualOutput == SpeakerArr::kMono
+                          && component.getBusInfo (kAudio, kInput, 0, inputInfo)
+                                  == Steinberg::kResultOk
+                          && component.getBusInfo (kAudio, kOutput, 0, outputInfo)
+                                  == Steinberg::kResultOk
+                          && inputInfo.channelCount == 1
+                          && outputInfo.channelCount == 1;
+
+    SpeakerArrangement mismatchedInput = SpeakerArr::kMono;
+    SpeakerArrangement mismatchedOutput = SpeakerArr::kStereo;
+    const auto rejectedMismatch = processor.setBusArrangements (
+        &mismatchedInput, 1, &mismatchedOutput, 1) != Steinberg::kResultOk;
+
+    SpeakerArrangement stereoInput = SpeakerArr::kStereo;
+    SpeakerArrangement stereoOutput = SpeakerArr::kStereo;
+    const auto restoredStereo = processor.setBusArrangements (
+        &stereoInput, 1, &stereoOutput, 1) == Steinberg::kResultOk;
+
+    if (! acceptedMono || ! exposedMono)
+        std::cerr << "VST3 component did not negotiate one mono input/output bus\n";
+
+    if (! rejectedMismatch)
+        std::cerr << "VST3 component accepted mismatched mono/stereo buses\n";
+
+    if (! restoredStereo)
+        std::cerr << "VST3 component could not restore its stereo layout\n";
+
+    return acceptedMono && exposedMono && rejectedMismatch && restoredStereo;
+}
+
 bool checkComponent (Steinberg::IPluginFactory& factory,
                      const Steinberg::PClassInfo2& classInfo)
 {
@@ -323,6 +374,8 @@ bool checkComponent (Steinberg::IPluginFactory& factory,
 
     if (processor != nullptr)
     {
+        ok = checkMonoBusNegotiation (*component, *processor) && ok;
+
         Steinberg::Vst::ProcessSetup setup {};
         setup.processMode = Steinberg::Vst::kRealtime;
         setup.symbolicSampleSize = Steinberg::Vst::kSample32;

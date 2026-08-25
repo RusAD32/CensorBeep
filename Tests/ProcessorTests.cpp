@@ -102,11 +102,11 @@ void setParameter (CensorBeepAudioProcessor& processor,
         parameter->setValueNotifyingHost (parameter->convertTo0to1 (rawValue));
 }
 
-void fillDrySignal (juce::AudioBuffer<float>& buffer)
+void fillDrySignal (juce::AudioBuffer<float>& buffer, int absoluteStart = 0)
 {
     for (auto sample = 0; sample < buffer.getNumSamples(); ++sample)
     {
-        const auto position = static_cast<float> (sample);
+        const auto position = static_cast<float> (absoluteStart + sample);
         buffer.setSample (0, sample,
                           0.37f * std::sin (position * 0.071f) + 0.11f);
 
@@ -140,6 +140,20 @@ bool setLayout (CensorBeepAudioProcessor& processor,
     layout.inputBuses.set (0, input);
     layout.outputBuses.set (0, output);
     return processor.setBusesLayout (layout);
+}
+
+bool parametersEqual (const CensorBeepAudioProcessor& processor,
+                      float expectedCensor,
+                      float expectedLevel)
+{
+    const auto* censor = processor.getParameters().getRawParameterValue (
+        censorbeep::ParameterIds::censor);
+    const auto* level = processor.getParameters().getRawParameterValue (
+        censorbeep::ParameterIds::level);
+
+    return censor != nullptr && level != nullptr
+        && approximatelyEqual (censor->load(), expectedCensor)
+        && approximatelyEqual (level->load(), expectedLevel, 0.051f);
 }
 } // namespace
 
@@ -413,6 +427,100 @@ int main()
     }
 
     {
+        constexpr auto sampleRate = 48000.0;
+        constexpr auto totalSamples = 4096;
+
+        CensorBeepAudioProcessor singleBlock;
+        CensorBeepAudioProcessor variableBlocks;
+        singleBlock.prepareToPlay (sampleRate, totalSamples);
+        variableBlocks.prepareToPlay (sampleRate, 257);
+        setParameter (singleBlock, censorbeep::ParameterIds::level, -3.7f);
+        setParameter (variableBlocks, censorbeep::ParameterIds::level, -3.7f);
+        setParameter (singleBlock, censorbeep::ParameterIds::censor, 1.0f);
+        setParameter (variableBlocks, censorbeep::ParameterIds::censor, 1.0f);
+
+        juce::AudioBuffer<float> reference (2, totalSamples);
+        juce::AudioBuffer<float> partitioned (2, totalSamples);
+        juce::MidiBuffer midi;
+        fillDrySignal (reference);
+        partitioned.clear();
+        singleBlock.processBlock (reference, midi);
+
+        // Use a deterministic pseudo-random sequence so this exercises tiny,
+        // odd and full-sized blocks without making failures irreproducible.
+        std::uint32_t randomState = 0x6d2b79f5u;
+        auto offset = 0;
+
+        while (offset < totalSamples)
+        {
+            randomState = randomState * 1664525u + 1013904223u;
+            const auto requested = 1 + static_cast<int> (randomState % 257u);
+            const auto blockSamples = std::min (requested,
+                                                totalSamples - offset);
+            juce::AudioBuffer<float> block (2, blockSamples);
+            fillDrySignal (block, offset);
+            variableBlocks.processBlock (block, midi);
+
+            for (auto channel = 0; channel < block.getNumChannels(); ++channel)
+                partitioned.copyFrom (channel, offset, block, channel, 0,
+                                      blockSamples);
+
+            offset += blockSamples;
+        }
+
+        auto identical = true;
+
+        for (auto channel = 0; channel < reference.getNumChannels(); ++channel)
+            for (auto sample = 0; sample < reference.getNumSamples(); ++sample)
+                identical = identical
+                         && exactlyEqual (reference.getSample (channel, sample),
+                                          partitioned.getSample (channel, sample));
+
+        expect (identical,
+                "DSP output is invariant to deterministic variable block sizes");
+    }
+
+    {
+        constexpr auto restartedSampleRate = 96000.0;
+
+        CensorBeepAudioProcessor restarted;
+        setParameter (restarted, censorbeep::ParameterIds::censor, 1.0f);
+        setParameter (restarted, censorbeep::ParameterIds::level, -6.4f);
+        restarted.prepareToPlay (48000.0, 256);
+
+        juce::AudioBuffer<float> discarded (2, 333);
+        juce::MidiBuffer midi;
+        fillDrySignal (discarded);
+        restarted.processBlock (discarded, midi);
+        restarted.releaseResources();
+        restarted.prepareToPlay (44100.0, 31);
+        restarted.prepareToPlay (restartedSampleRate, 17);
+
+        CensorBeepAudioProcessor fresh;
+        setParameter (fresh, censorbeep::ParameterIds::censor, 1.0f);
+        setParameter (fresh, censorbeep::ParameterIds::level, -6.4f);
+        fresh.prepareToPlay (restartedSampleRate, 17);
+
+        juce::AudioBuffer<float> restartedOutput (2, 257);
+        juce::AudioBuffer<float> freshOutput (2, 257);
+        fillDrySignal (restartedOutput);
+        fillDrySignal (freshOutput);
+        restarted.processBlock (restartedOutput, midi);
+        fresh.processBlock (freshOutput, midi);
+
+        auto identical = true;
+
+        for (auto channel = 0; channel < freshOutput.getNumChannels(); ++channel)
+            for (auto sample = 0; sample < freshOutput.getNumSamples(); ++sample)
+                identical = identical
+                         && exactlyEqual (freshOutput.getSample (channel, sample),
+                                          restartedOutput.getSample (channel, sample));
+
+        expect (identical,
+                "repeated prepare/release resets DSP state like a fresh instance");
+    }
+
+    {
         CensorBeepAudioProcessor source;
         setParameter (source, censorbeep::ParameterIds::censor, 1.0f);
         setParameter (source, censorbeep::ParameterIds::level, -7.3f);
@@ -431,6 +539,45 @@ int main()
         expect (restoredLevel != nullptr
                     && approximatelyEqual (restoredLevel->load(), -7.3f, 0.051f),
                 "project state restores Level");
+    }
+
+    {
+        CensorBeepAudioProcessor processor;
+        setParameter (processor, censorbeep::ParameterIds::censor, 1.0f);
+        setParameter (processor, censorbeep::ParameterIds::level, -8.6f);
+
+        juce::MemoryBlock validState;
+        processor.getStateInformation (validState);
+
+        const std::array<std::uint8_t, 17> garbage {
+            0x43, 0x65, 0x6e, 0x73, 0x6f, 0x72, 0x42, 0x65, 0x65,
+            0x70, 0xff, 0x00, 0x7f, 0x13, 0x37, 0xaa, 0x55
+        };
+        processor.setStateInformation (garbage.data(),
+                                       static_cast<int> (garbage.size()));
+        expect (parametersEqual (processor, 1.0f, -8.6f),
+                "arbitrary malformed state leaves parameters unchanged");
+
+        processor.setStateInformation (
+            validState.getData(),
+            static_cast<int> (validState.getSize() / 2));
+        expect (parametersEqual (processor, 1.0f, -8.6f),
+                "truncated project state leaves parameters unchanged");
+
+        juce::XmlElement wrongRoot ("NotCensorBeepState");
+        wrongRoot.setAttribute (censorbeep::ParameterIds::censor, false);
+        wrongRoot.setAttribute (censorbeep::ParameterIds::level, -60.0);
+        juce::MemoryBlock wrongRootState;
+        juce::AudioProcessor::copyXmlToBinary (wrongRoot, wrongRootState);
+        processor.setStateInformation (
+            wrongRootState.getData(),
+            static_cast<int> (wrongRootState.getSize()));
+        expect (parametersEqual (processor, 1.0f, -8.6f),
+                "state with an unexpected root tag is ignored");
+
+        processor.setStateInformation (nullptr, 0);
+        expect (parametersEqual (processor, 1.0f, -8.6f),
+                "empty project state leaves parameters unchanged");
     }
 
     {
