@@ -51,6 +51,7 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent \
             build-macos/release-universal/CensorBeep_artefacts/Release/VST3/CensorBeep.vst3 \
             dist/CensorBeep-macOS-universal.zip
+          zip -j dist/CensorBeep-macOS-universal.zip docs/NOTICES.txt
       - name: Upload macOS Universal VST3
         uses: actions/upload-artifact@v7
         with:
@@ -107,7 +108,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Compress-Archive `
-            -Path "build/windows-x64/CensorBeep_artefacts/Release/VST3/CensorBeep.vst3" `
+            -Path "build/windows-x64/CensorBeep_artefacts/Release/VST3/CensorBeep.vst3", "docs/NOTICES.txt" `
             -DestinationPath "dist/CensorBeep-Windows-x64.zip"
       - name: Upload Windows x64 VST3
         uses: actions/upload-artifact@v7
@@ -167,9 +168,9 @@ jobs:
       - name: Stage Linux VST3
         run: |
           mkdir -p dist
-          tar -C build-linux/release-x64/CensorBeep_artefacts/Release/VST3 \
+          tar -C "$GITHUB_WORKSPACE/build-linux/release-x64/CensorBeep_artefacts/Release/VST3" \
             -czf dist/CensorBeep-Linux-x64.tar.gz \
-            CensorBeep.vst3
+            CensorBeep.vst3 -C "$GITHUB_WORKSPACE/docs" NOTICES.txt
       - name: Upload Linux x64 VST3
         uses: actions/upload-artifact@v7
         with:

@@ -14,7 +14,9 @@ CensorBeep by RusAD replaces a word or phrase with a 1 kHz beep. Hold a button t
 
 ## Download and install
 
-Check [Releases](https://github.com/RusAD32/CensorBeep/releases) for a plug-in archive. If only source code is listed, sign in to GitHub and open a recent successful [VST3 build](https://github.com/RusAD32/CensorBeep/actions/workflows/ci.yml). Under **Artifacts**, choose `CensorBeep-VST3-…` for your system. Build downloads expire after 30 days.
+<img src="docs/steinberg-compatible.png" width="90" alt="VST® Compatible">
+
+Download the **VST® 3** archive for your system and the [license notices](docs/NOTICES.txt) from [Releases](https://github.com/RusAD32/CensorBeep/releases/latest).
 
 Unpack the download, including any archive inside it. Copy the entire **CensorBeep.vst3** bundle into your VST3 folder.
 
@@ -48,4 +50,6 @@ See the [developer guide](docs/developer-guide.md) for automation timing, build 
 
 The original CensorBeep source code, including version 1.0.0, is available under the [MIT License](LICENSE). You can use, modify and distribute it commercially. Keep the copyright and license notice with copies or substantial portions of the code.
 
-Third-party components retain their own licenses. If you distribute a build that includes JUCE, follow the applicable [JUCE 8 license terms](https://github.com/juce-framework/JUCE/blob/8.0.12/LICENSE.md).
+The complete plug-in, including [JUCE 8.0.12](https://github.com/juce-framework/JUCE/blob/8.0.12/LICENSE.md), is distributed under **GNU AGPLv3**. Each [release](https://github.com/RusAD32/CensorBeep/releases) links to the corresponding source. See [license texts and third-party notices](docs/NOTICES.txt) before redistributing a build.
+
+VST is a registered trademark of Steinberg Media Technologies GmbH.

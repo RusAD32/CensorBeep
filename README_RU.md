@@ -14,7 +14,9 @@ CensorBeep от RusAD заменяет слово или фразу звуков
 
 ## Скачать и установить
 
-Поищите архив с плагином в разделе [Releases](https://github.com/RusAD32/CensorBeep/releases). Если там только исходный код, войдите в GitHub и откройте одну из последних успешных [сборок VST3](https://github.com/RusAD32/CensorBeep/actions/workflows/ci.yml). В разделе **Artifacts** выберите `CensorBeep-VST3-…` для своей системы. Сборки доступны 30 дней.
+<img src="docs/steinberg-compatible.png" width="90" alt="VST® Compatible">
+
+На [странице релиза](https://github.com/RusAD32/CensorBeep/releases/latest) скачайте архив **VST® 3** для своей системы и [тексты лицензий](docs/NOTICES.txt).
 
 Распакуйте архив. Если внутри есть ещё один архив, распакуйте и его. Скопируйте **CensorBeep.vst3** целиком в папку VST3.
 
@@ -48,4 +50,6 @@ CensorBeep от RusAD заменяет слово или фразу звуков
 
 Исходный код CensorBeep, написанный для этого проекта, включая версию 1.0.0, доступен по [лицензии MIT](LICENSE). Его можно использовать, изменять и распространять в том числе в коммерческих целях. При передаче копий кода или его существенных частей сохраняйте уведомление об авторских правах и текст лицензии.
 
-На сторонние компоненты распространяются их собственные лицензии. При распространении сборок с JUCE соблюдайте применимые [условия лицензирования JUCE 8](https://github.com/juce-framework/JUCE/blob/8.0.12/LICENSE.md).
+Готовый плагин, включающий [JUCE 8.0.12](https://github.com/juce-framework/JUCE/blob/8.0.12/LICENSE.md), распространяется по лицензии **GNU AGPLv3**. Ссылки на исходный код доступны на [странице релизов](https://github.com/RusAD32/CensorBeep/releases). Перед распространением сборки ознакомьтесь с [лицензиями и уведомлениями о сторонних компонентах](docs/NOTICES.txt).
+
+VST is a registered trademark of Steinberg Media Technologies GmbH.

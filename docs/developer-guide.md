@@ -1,10 +1,12 @@
 # CensorBeep developer guide
 
+<img src="steinberg-compatible.png" width="90" alt="VST® Compatible">
+
 [Back to CensorBeep](../README.md)
 
 ## Signal path and automation
 
-CensorBeep is a VST3 audio effect that replaces its mono or stereo input with
+CensorBeep is a VST® 3 audio effect that replaces its mono or stereo input with
 a phase-reset 1000 Hz sine tone. The `Censor` and `Level` parameters are both
 automatable.
 
@@ -88,3 +90,9 @@ and its dependencies. To use an existing validator, configure with
 Both external checks are optional in a normal local build. With both configured,
 run just those checks with `ctest --preset linux-release-x64 -L external` under
 a display, or build the individual `CensorBeepSteinberg` and `CensorBeepPluginval` targets.
+
+## Distribution
+
+Include [NOTICES.txt](NOTICES.txt) with the plug-in. Link the matching tag archive and the [JUCE source](https://github.com/juce-framework/JUCE/archive/29396c22c93392d6738e021b83196283d6e4d850.tar.gz) alongside the downloads. Review the notices when upgrading JUCE. The compatibility logo belongs to Steinberg and follows its [usage guidelines](https://steinbergmedia.github.io/vst3_dev_portal/pages/VST%2B3%2BLicensing/Usage%2Bguidelines.html).
+
+VST is a registered trademark of Steinberg Media Technologies GmbH.
