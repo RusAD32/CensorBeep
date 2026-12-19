@@ -1,86 +1,45 @@
 # CensorBeep
 
-CensorBeep is a VST3 audio effect that replaces its mono or stereo input with
-a phase-reset 1000 Hz sine tone. The `Censor` and `Level` parameters are both
-automatable.
+[Русский](README_RU.md) · English
 
-- `Censor OFF`: sample-transparent pass-through after the transition.
-- `Censor ON`: the input is fully replaced with the same phase-coherent sine
-  in every output channel.
-- Both directions use a fixed 2 ms constant-sum cosine crossfade.
-- A new beep starts at phase zero. A fade reversed by rapid automation keeps
-  its current phase and gain so the reversal remains continuous.
-- `Level` ranges from -60 to 0 dB, defaults to -12 dB, and is smoothed over
-  5 ms.
+> **AI disclosure** — AI tools were used during the development of CensorBeep.
 
-The censor transition is controlled by the `Censor` parameter, not by the
-host's plug-in bypass control. The standard JUCE VST3 wrapper exposes the
-parameter to automation and applies a received change at an audio-block
-boundary.
+CensorBeep by RusAD replaces a word or phrase with a 1 kHz beep. Hold a button to try it during playback, then automate the same control to make the edit repeatable.
 
-## Build and test on macOS
+## Main features
 
-The project uses CMake 3.22 or newer, C++20, and JUCE 8.0.12. It first looks
-for the workspace checkout at `../../JUCE-8.0.12`, then for an installed JUCE
-package, and finally falls back to FetchContent.
+- Works on mono and stereo tracks. Both stereo channels play the same tone.
+- A short 2 ms fade at each end helps prevent clicks.
+- Set the tone level independently of the recording, from −60 to 0 dB. The default is −12 dB.
 
-```sh
-cmake --preset macos-debug-arm64
-cmake --build --preset macos-debug-arm64 \
-  --target CensorBeep_VST3 CensorBeep_Standalone \
-           CensorBeepTests CensorBeepVST3FactoryTests
-ctest --preset macos-debug-arm64
-```
+## Download and install
 
-The Debug VST3 bundle is written to:
+Check [Releases](https://github.com/RusAD32/CensorBeep/releases) for a plug-in archive. If only source code is listed, sign in to GitHub and open a recent successful [VST3 build](https://github.com/RusAD32/CensorBeep/actions/workflows/ci.yml). Under **Artifacts**, choose `CensorBeep-VST3-…` for your system. Build downloads expire after 30 days.
 
-```text
-build-macos/debug-arm64/CensorBeep_artefacts/Debug/VST3/CensorBeep.vst3
-```
+Unpack the download, including any archive inside it. Copy the entire **CensorBeep.vst3** bundle into your VST3 folder.
 
-Universal macOS Release uses the `macos-release-universal` configure, build,
-and test presets. Local bundles are ad-hoc signed; distribution still requires
-a Developer ID signature and notarization.
+| System | VST3 folder |
+| --- | --- |
+| Windows x64 | `C:\Program Files\Common Files\VST3` |
+| macOS 11+ (Apple Silicon, Intel) | `~/Library/Audio/Plug-Ins/VST3` |
+| Linux x64 | `~/.vst3` |
 
-## GitHub release builds
+Restart your DAW or rescan its plug-ins.
 
-The **Release VST3 binaries** workflow runs on creation of a tag (any name)
-and on publication of a GitHub release, including a prerelease. Branch pushes,
-pull requests, tag updates and deletions do not build binaries. Tag creation
-and release publication are separate events, so doing both can produce two runs.
-The workflow uses GitHub-hosted runners and keeps the packaged plug-ins and
-validation logs under **Actions → Release VST3 binaries → Artifacts** for 30 days.
-It does not create releases or change release assets.
+## Quick start
 
-Each successful run produces a Windows x64 ZIP, a Linux x64 tar.gz and a
-universal macOS ZIP (Apple Silicon and Intel). Extract the complete VST3 bundle.
-The macOS build uses an ad-hoc signature.
+1. Insert **CensorBeep** on the dialogue track. Everything on that track will be replaced during the beep. Keep music and effects on separate tracks if they should continue playing.
+2. Start playback and hold **CENSOR**. Release it to hear the recording again.
+3. Adjust **BEEP LEVEL** until the tone fits the surrounding dialogue. You can also type a value below the knob.
 
-## VST3 validation
+## Cover a word in the final mix
 
-CI gates the macOS, Windows and Linux release bundles on four CTest checks.
-The processor and factory tests cover plug-in-specific behaviour. The Steinberg
-VST3 SDK validator runs its extended suite (`-e`), and pluginval 1.0.4 runs at
-strictness 10 with GUI tests and a reproducible random seed. Both tools load the
-built VST3 bundle. The workflow retains the CTest log and pluginval report for
-30 days, including on failure.
+Show the **Censor** automation lane in your DAW. Draw a step up to **On** just before the word and a step down to **Off** just after it. Leave the plug-in enabled throughout. The **Level** automation lane controls the volume of the beep.
 
-For the same checks locally, install [pluginval](https://github.com/Tracktion/pluginval/releases/tag/v1.0.4),
-then use a native build with CMake 3.25 or newer and Git. On Linux, install
-Xvfb and xauth for headless editor testing.
+Check both ends of the edit in the rendered file. Your DAW can apply a change at an audio block boundary, and a little of the original sound passes through during the fades. If you can hear a consonant, extend the beep on that side. If you still hear the whole word, check for a parallel send or another copy of the voice.
 
-```sh
-cmake --preset linux-release-x64 \
-  -DCENSOR_BEEP_BUILD_VALIDATOR=ON \
-  -DCENSOR_BEEP_PLUGINVAL_EXECUTABLE=/absolute/path/to/pluginval
-cmake --build --preset linux-release-x64 --parallel 4 \
-  --target CensorBeep_VST3 CensorBeepTests CensorBeepVST3FactoryTests
-xvfb-run -a ctest --preset linux-release-x64 --no-tests=error --output-on-failure
-```
+## Help and technical details
 
-The first build fetches Steinberg SDK 3.8.1 build 84 and builds just the validator
-and its dependencies. To use an existing validator, configure with
-`-DCENSOR_BEEP_BUILD_VALIDATOR=OFF -DCENSOR_BEEP_VST3_VALIDATOR=/absolute/path/to/validator`.
-Both external checks are optional in a normal local build. With both configured,
-run just those checks with `ctest --preset linux-release-x64 -L external` under
-a display, or build the individual `CensorBeepSteinberg` and `CensorBeepPluginval` targets.
+Report problems through [GitHub Issues](https://github.com/RusAD32/CensorBeep/issues). Include your OS, DAW, plug-in version and audio buffer size.
+
+See the [developer guide](docs/developer-guide.md) for automation timing, build instructions and tests.
