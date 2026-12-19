@@ -43,3 +43,9 @@ Check both ends of the edit in the rendered file. Your DAW can apply a change at
 Report problems through [GitHub Issues](https://github.com/RusAD32/CensorBeep/issues). Include your OS, DAW, plug-in version and audio buffer size.
 
 See the [developer guide](docs/developer-guide.md) for automation timing, build instructions and tests.
+
+## License
+
+The original CensorBeep source code, including version 1.0.0, is available under the [MIT License](LICENSE). You can use, modify and distribute it commercially. Keep the copyright and license notice with copies or substantial portions of the code.
+
+Third-party components retain their own licenses. If you distribute a build that includes JUCE, follow the applicable [JUCE 8 license terms](https://github.com/juce-framework/JUCE/blob/8.0.12/LICENSE.md).
