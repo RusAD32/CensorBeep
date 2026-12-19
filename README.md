@@ -42,6 +42,20 @@ Universal macOS Release uses the `macos-release-universal` configure, build,
 and test presets. Local bundles are ad-hoc signed; distribution still requires
 a Developer ID signature and notarization.
 
+## GitHub release builds
+
+The **Release VST3 binaries** workflow runs on creation of a tag (any name)
+and on publication of a GitHub release, including a prerelease. Branch pushes,
+pull requests, tag updates and deletions do not build binaries. Tag creation
+and release publication are separate events, so doing both can produce two runs.
+The workflow uses GitHub-hosted runners and keeps the packaged plug-ins and
+validation logs under **Actions → Release VST3 binaries → Artifacts** for 30 days.
+It does not create releases or change release assets.
+
+Each successful run produces a Windows x64 ZIP, a Linux x64 tar.gz and a
+universal macOS ZIP (Apple Silicon and Intel). Extract the complete VST3 bundle.
+The macOS build uses an ad-hoc signature.
+
 ## VST3 validation
 
 CI gates the macOS, Windows and Linux release bundles on four CTest checks.
