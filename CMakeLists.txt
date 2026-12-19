@@ -113,46 +113,6 @@ if (APPLE)
 endif()
 
 option(CENSOR_BEEP_BUILD_TESTS "Build the CensorBeep tests" ON)
-set(CENSOR_BEEP_PLUGINVAL_EXECUTABLE "" CACHE FILEPATH
-    "Optional pluginval executable used by the CensorBeepPluginval target")
-option(CENSOR_BEEP_PLUGINVAL_SKIP_GUI_TESTS
-    "Skip pluginval tests that require an interactive desktop" OFF)
-
-if (CENSOR_BEEP_PLUGINVAL_EXECUTABLE)
-    if (NOT EXISTS "${CENSOR_BEEP_PLUGINVAL_EXECUTABLE}")
-        message(FATAL_ERROR
-            "CENSOR_BEEP_PLUGINVAL_EXECUTABLE does not exist: ${CENSOR_BEEP_PLUGINVAL_EXECUTABLE}")
-    endif()
-
-    set(censor_beep_pluginval_output
-        "${CMAKE_CURRENT_BINARY_DIR}/pluginval-results")
-    get_target_property(censor_beep_pluginval_target
-        CensorBeep_VST3 JUCE_PLUGIN_ARTEFACT_FILE)
-
-    if (NOT censor_beep_pluginval_target)
-        message(FATAL_ERROR
-            "JUCE_PLUGIN_ARTEFACT_FILE is not set for CensorBeep_VST3")
-    endif()
-
-    set(censor_beep_pluginval_arguments
-        --strictness-level 5
-        --validate-in-process)
-
-    if (CENSOR_BEEP_PLUGINVAL_SKIP_GUI_TESTS)
-        list(APPEND censor_beep_pluginval_arguments --skip-gui-tests)
-    endif()
-
-    add_custom_target(CensorBeepPluginval
-        COMMAND ${CMAKE_COMMAND} -E make_directory
-            "${censor_beep_pluginval_output}"
-        COMMAND "${CENSOR_BEEP_PLUGINVAL_EXECUTABLE}"
-            ${censor_beep_pluginval_arguments}
-            --output-dir "${censor_beep_pluginval_output}"
-            "${censor_beep_pluginval_target}"
-        DEPENDS CensorBeep_VST3
-        USES_TERMINAL
-        VERBATIM)
-endif()
 
 if (CENSOR_BEEP_BUILD_TESTS)
     enable_testing()
@@ -202,3 +162,5 @@ if (CENSOR_BEEP_BUILD_TESTS)
         set_tests_properties(CensorBeep.VST3Factory PROPERTIES TIMEOUT 60)
     endif()
 endif()
+
+include(cmake/Validation.cmake)

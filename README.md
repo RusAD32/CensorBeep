@@ -41,3 +41,32 @@ build-macos/debug-arm64/CensorBeep_artefacts/Debug/VST3/CensorBeep.vst3
 Universal macOS Release uses the `macos-release-universal` configure, build,
 and test presets. Local bundles are ad-hoc signed; distribution still requires
 a Developer ID signature and notarization.
+
+## VST3 validation
+
+CI gates the macOS, Windows and Linux release bundles on four CTest checks.
+The processor and factory tests cover plug-in-specific behaviour. The Steinberg
+VST3 SDK validator runs its extended suite (`-e`), and pluginval 1.0.4 runs at
+strictness 10 with GUI tests and a reproducible random seed. Both tools load the
+built VST3 bundle. The workflow retains the CTest log and pluginval report for
+30 days, including on failure.
+
+For the same checks locally, install [pluginval](https://github.com/Tracktion/pluginval/releases/tag/v1.0.4),
+then use a native build with CMake 3.25 or newer and Git. On Linux, install
+Xvfb and xauth for headless editor testing.
+
+```sh
+cmake --preset linux-release-x64 \
+  -DCENSOR_BEEP_BUILD_VALIDATOR=ON \
+  -DCENSOR_BEEP_PLUGINVAL_EXECUTABLE=/absolute/path/to/pluginval
+cmake --build --preset linux-release-x64 --parallel 4 \
+  --target CensorBeep_VST3 CensorBeepTests CensorBeepVST3FactoryTests
+xvfb-run -a ctest --preset linux-release-x64 --no-tests=error --output-on-failure
+```
+
+The first build fetches Steinberg SDK 3.8.1 build 84 and builds just the validator
+and its dependencies. To use an existing validator, configure with
+`-DCENSOR_BEEP_BUILD_VALIDATOR=OFF -DCENSOR_BEEP_VST3_VALIDATOR=/absolute/path/to/validator`.
+Both external checks are optional in a normal local build. With both configured,
+run just those checks with `ctest --preset linux-release-x64 -L external` under
+a display, or build the individual `CensorBeepSteinberg` and `CensorBeepPluginval` targets.

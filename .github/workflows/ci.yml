@@ -22,25 +22,21 @@ jobs:
             --output pluginval.zip
           unzip -q pluginval.zip
           xattr -dr com.apple.quarantine pluginval.app || true
-      - name: Configure Universal Release
+      - name: Configure Release with both validators
         run: >-
           cmake --preset macos-release-universal
-          -DCENSOR_BEEP_PLUGINVAL_EXECUTABLE=${{ github.workspace }}/pluginval.app/Contents/MacOS/pluginval
+          -DCENSOR_BEEP_BUILD_VALIDATOR=ON
+          -DCENSOR_BEEP_PLUGINVAL_SKIP_GUI_TESTS=OFF
+          -DCENSOR_BEEP_PLUGINVAL_EXECUTABLE="${{ github.workspace }}/pluginval.app/Contents/MacOS/pluginval"
       - name: Build VST3 and tests
         run: >-
           cmake --build --preset macos-release-universal
           --target CensorBeep_VST3 CensorBeepTests CensorBeepVST3FactoryTests
           --parallel 4
-      - name: Unit and factory tests
-        run: ctest --preset macos-release-universal --output-on-failure
-      - name: pluginval strictness 5
-        timeout-minutes: 10
-        run: |
-          set -o pipefail
-          mkdir -p build-macos/release-universal/pluginval-results
-          cmake --build --preset macos-release-universal \
-            --target CensorBeepPluginval 2>&1 |
-            tee build-macos/release-universal/pluginval-results/ci-console.log
+      - name: Run processor, factory, Steinberg extended and pluginval level 10 tests
+        timeout-minutes: 25
+        run: >-
+          ctest --preset macos-release-universal --no-tests=error --output-on-failure
       - name: Stage macOS VST3
         run: |
           mkdir -p dist
@@ -59,8 +55,11 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: CensorBeep-validation-macOS
-          path: build-macos/release-universal/pluginval-results
-          if-no-files-found: ignore
+          path: |
+            build-macos/release-universal/Testing/Temporary/LastTest.log
+            build-macos/release-universal/pluginval-results
+          if-no-files-found: warn
+          retention-days: 30
 
   windows:
     runs-on: [self-hosted, Windows, X64, repo-CensorBeep]
@@ -73,11 +72,12 @@ jobs:
             https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip `
             -OutFile pluginval.zip
           Expand-Archive pluginval.zip -DestinationPath pluginval
-      - name: Configure Release
+      - name: Configure Release with both validators
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
         run: >-
           cmake --preset windows-vs2026
-          -DCENSOR_BEEP_PLUGINVAL_SKIP_GUI_TESTS=ON
+          -DCENSOR_BEEP_BUILD_VALIDATOR=ON
+          -DCENSOR_BEEP_PLUGINVAL_SKIP_GUI_TESTS=OFF
           -DCENSOR_BEEP_PLUGINVAL_EXECUTABLE="${{ github.workspace }}/pluginval/pluginval.exe"
       - name: Build VST3 and tests
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
@@ -85,26 +85,11 @@ jobs:
           cmake --build --preset windows-release
           --target CensorBeep_VST3 CensorBeepTests CensorBeepVST3FactoryTests
           --parallel 4
-      - name: Processor tests
+      - name: Run processor, factory, Steinberg extended and pluginval level 10 tests
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
-        timeout-minutes: 2
+        timeout-minutes: 25
         run: >-
-          ctest --preset windows-release
-          --tests-regex CensorBeep.Processor --output-on-failure
-      - name: VST3 factory test
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
-        timeout-minutes: 2
-        run: >-
-          ctest --preset windows-release
-          --tests-regex CensorBeep.VST3Factory --output-on-failure
-      - name: pluginval strictness 5
-        timeout-minutes: 10
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
-        run: |
-          New-Item -ItemType Directory -Force build/windows-vs2026/pluginval-results | Out-Null
-          cmake --build --preset windows-release --target CensorBeepPluginval 2>&1 |
-            Tee-Object build/windows-vs2026/pluginval-results/ci-console.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --preset windows-release --no-tests=error --output-on-failure
       - name: Stage Windows VST3
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
         run: |
@@ -124,8 +109,11 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: CensorBeep-validation-Windows
-          path: build/windows-vs2026/pluginval-results
-          if-no-files-found: ignore
+          path: |
+            build/windows-vs2026/Testing/Temporary/LastTest.log
+            build/windows-vs2026/pluginval-results
+          if-no-files-found: warn
+          retention-days: 30
 
   linux:
     runs-on: [self-hosted, Linux, X64, repo-CensorBeep]
@@ -139,39 +127,21 @@ jobs:
           cmake -E make_directory pluginval
           cmake -E chdir pluginval cmake -E tar xf ../pluginval.zip
           chmod +x pluginval/pluginval
-      - name: Configure Linux x64 Release
-        run: |
-          pluginval_skip_gui_tests=OFF
-          if ! command -v xvfb-run >/dev/null; then
-            pluginval_skip_gui_tests=ON
-          fi
-          cmake --preset linux-release-x64 \
-            -DCENSOR_BEEP_PLUGINVAL_SKIP_GUI_TESTS=${pluginval_skip_gui_tests} \
-            -DCENSOR_BEEP_PLUGINVAL_EXECUTABLE=${{ github.workspace }}/pluginval/pluginval
+      - name: Configure Release with both validators
+        run: >-
+          cmake --preset linux-release-x64
+          -DCENSOR_BEEP_BUILD_VALIDATOR=ON
+          -DCENSOR_BEEP_PLUGINVAL_SKIP_GUI_TESTS=OFF
+          -DCENSOR_BEEP_PLUGINVAL_EXECUTABLE="${{ github.workspace }}/pluginval/pluginval"
       - name: Build VST3 and tests
         run: >-
           cmake --build --preset linux-release-x64
           --target CensorBeep_VST3 CensorBeepTests CensorBeepVST3FactoryTests
           --parallel 4
-      - name: Unit and factory tests
-        run: |
-          if command -v xvfb-run >/dev/null; then
-            xvfb-run -a ctest --preset linux-release-x64 --output-on-failure
-          else
-            ctest --preset linux-release-x64 --output-on-failure
-          fi
-      - name: pluginval strictness 5
-        timeout-minutes: 10
-        run: |
-          set -o pipefail
-          mkdir -p build-linux/release-x64/pluginval-results
-          if command -v xvfb-run >/dev/null; then
-            xvfb-run -a cmake --build --preset linux-release-x64 \
-              --target CensorBeepPluginval 2>&1
-          else
-            cmake --build --preset linux-release-x64 \
-              --target CensorBeepPluginval 2>&1
-          fi | tee build-linux/release-x64/pluginval-results/ci-console.log
+      - name: Run processor, factory, Steinberg extended and pluginval level 10 tests
+        timeout-minutes: 25
+        run: >-
+          xvfb-run -a ctest --preset linux-release-x64 --no-tests=error --output-on-failure
       - name: Stage Linux VST3
         run: |
           mkdir -p dist
@@ -190,5 +160,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: CensorBeep-validation-Linux
-          path: build-linux/release-x64/pluginval-results
-          if-no-files-found: ignore
+          path: |
+            build-linux/release-x64/Testing/Temporary/LastTest.log
+            build-linux/release-x64/pluginval-results
+          if-no-files-found: warn
+          retention-days: 30

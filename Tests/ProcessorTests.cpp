@@ -163,6 +163,14 @@ int main()
 
     {
         CensorBeepAudioProcessor processor;
+        expect (! processor.acceptsMidi() && ! processor.producesMidi() && ! processor.isMidiEffect(),
+                "audio effect does not expose MIDI capabilities");
+        expect (! processor.isBusesLayoutSupported (juce::AudioProcessor::BusesLayout {}),
+                "an empty host layout is rejected");
+        expect (processor.getNumPrograms() == 1 && processor.getCurrentProgram() == 0
+                    && processor.getProgramName (0).trim().isNotEmpty(),
+                "the single factory program has a name for VST3 hosts");
+        expect (processor.getName() == "CensorBeep", "host-visible plug-in name");
         const auto mono = juce::AudioChannelSet::mono();
         const auto stereo = juce::AudioChannelSet::stereo();
         const auto surround = juce::AudioChannelSet::create5point1();
@@ -501,6 +509,10 @@ int main()
         setParameter (fresh, censorbeep::ParameterIds::level, -6.4f);
         fresh.prepareToPlay (restartedSampleRate, 17);
 
+        // A zero-length host callback must not consume any tone or fade samples.
+        juce::AudioBuffer<float> empty (2, 0);
+        restarted.processBlock (empty, midi);
+
         juce::AudioBuffer<float> restartedOutput (2, 257);
         juce::AudioBuffer<float> freshOutput (2, 257);
         fillDrySignal (restartedOutput);
@@ -596,6 +608,35 @@ int main()
                         && logoPixel.getGreen() > 220
                         && logoPixel.getBlue() > 220,
                     "embedded SVG RusAD logo paints in the editor header");
+
+            juce::TextButton* censor = nullptr;
+            juce::Slider* level = nullptr;
+            for (auto* child : editor->getChildren())
+            {
+                if (auto* button = dynamic_cast<juce::TextButton*> (child))
+                    censor = button;
+                if (auto* slider = dynamic_cast<juce::Slider*> (child))
+                    level = slider;
+            }
+            expect (censor != nullptr && level != nullptr, "editor exposes the hold button and level");
+            if (censor != nullptr && level != nullptr)
+            {
+                level->setValue (-7.5, juce::sendNotificationSync);
+                censor->setState (juce::Button::buttonDown);
+                expect (parametersEqual (processor, 1.0f, -7.5f), "press starts censoring at the selected level");
+                censor->setState (juce::Button::buttonNormal);
+                expect (parametersEqual (processor, 0.0f, -7.5f), "release stops censoring");
+                setParameter (processor, censorbeep::ParameterIds::censor, 1.0f);
+                expect (censor->getToggleState(), "host automation lights the censor button");
+                setParameter (processor, censorbeep::ParameterIds::censor, 0.0f);
+                expect (! censor->getToggleState(), "the button follows automation back to off");
+
+                censor->setState (juce::Button::buttonDown);
+                expect (parametersEqual (processor, 1.0f, -7.5f), "a second press starts censoring");
+                editor.reset();
+                expect (parametersEqual (processor, 0.0f, -7.5f),
+                        "closing the editor while holding the button releases the censor gesture");
+            }
         }
     }
 

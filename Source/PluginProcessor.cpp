@@ -63,9 +63,9 @@ void CensorBeepAudioProcessor::setCurrentProgram (int)
 {
 }
 
-const juce::String CensorBeepAudioProcessor::getProgramName (int)
+const juce::String CensorBeepAudioProcessor::getProgramName (int index)
 {
-    return {};
+    return index == 0 ? juce::String ("Default") : juce::String();
 }
 
 void CensorBeepAudioProcessor::changeProgramName (int, const juce::String&)
